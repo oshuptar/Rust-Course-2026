@@ -1,5 +1,5 @@
 use super::{cell::Cell, error::Error, rule::Rule};
-use std::fmt::{Display, Formatter};
+use std::fmt::{Display, Formatter, Write};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EdgeMode {
@@ -16,7 +16,15 @@ pub struct Grid<C: Cell> {
 
 impl<C: Cell> Display for Grid<C> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        todo!()
+        for y in 0..self.height {
+            if y > 0 {
+                f.write_char('\n')?;
+            }
+            for x in 0..self.width {
+                f.write_char(self.cells[self.index(x, y)].to_char())?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -194,6 +202,12 @@ mod tests {
         let mut grid = Grid::<TestCell>::new(5, 3, EdgeMode::Wrap).unwrap();
         grid.write(4, 0, TestCell::Full).unwrap();
         assert_eq!(grid.neighbors_of(0, 0, &[(-1, 0)]), vec![TestCell::Full]);
+    }
+
+    #[test]
+    fn display_has_newlines_between_rows() {
+        let mut grid = full_grid(3, 3, EdgeMode::Dead);
+        assert_eq!(grid.to_string(), "###\n###\n###");
     }
 
     // TODO: define a small rule (e.g. Life) and test that next_generation computes
