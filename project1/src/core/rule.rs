@@ -21,41 +21,19 @@ pub trait Rule<C: Cell> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[derive(Debug, Clone, PartialEq, Default)]
-    struct Dummy;
-    impl Cell for Dummy {
-        fn default() -> Self {
-            Dummy
-        }
-        fn to_char(&self) -> char {
-            '.'
-        }
-        fn from_char(_c: char) -> Option<Self> {
-            Some(Dummy)
-        }
-    }
-    struct MooreRule;
-    impl Rule<Dummy> for MooreRule {
-        fn neighbourhood(&self) -> Neighbourhood {
-            Neighbourhood::Moore
-        }
-        fn step(&self, _cell: &Dummy, neighbours: &[Dummy]) -> Result<Dummy, Error> {
-            self.check_neighbours(neighbours)?;
-            Ok(Dummy)
-        }
-    }
+    use crate::core::test_utils::{FillRule, TestCell};
     #[test]
     fn accepts_the_expected_number_of_neighbours() {
-        assert!(MooreRule.check_neighbours(&vec![Dummy; 8]).is_ok());
+        assert!(FillRule.check_neighbours(&vec![TestCell::Full; 4]).is_ok());
     }
     #[test]
     fn rejects_a_wrong_number_of_neighbours() {
-        let result = MooreRule.check_neighbours(&vec![Dummy; 4]);
+        let result = FillRule.check_neighbours(&vec![TestCell::Full; 8]);
         assert!(matches!(
             result,
             Err(Error::WrongNeighbourCount {
-                expected: 8,
-                got: 4
+                expected: 4,
+                got: 8
             })
         ));
     }

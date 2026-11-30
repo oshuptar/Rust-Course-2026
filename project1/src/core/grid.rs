@@ -96,7 +96,7 @@ impl<C: Cell> Grid<C> {
         vec
     }
 
-    pub fn next_generation<R: Rule<C>>(&mut self, rule: &R) -> Result<(), Error> {
+    pub(crate) fn next_generation<R: Rule<C>>(&mut self, rule: &R) -> Result<(), Error> {
         let mut new_cells = Vec::with_capacity(self.width * self.height); // the pushes never reallocate
         let neighbourhood = rule.neighbourhood();
         for i in 0..self.height * self.width {
@@ -116,30 +116,8 @@ impl<C: Cell> Grid<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::test_utils::TestCell;
 
-    #[derive(Debug, Clone, PartialEq)]
-    enum TestCell {
-        Empty,
-        Full,
-    }
-    impl Cell for TestCell {
-        fn default() -> Self {
-            TestCell::Empty
-        }
-        fn to_char(&self) -> char {
-            match self {
-                TestCell::Empty => '.',
-                TestCell::Full => '#',
-            }
-        }
-        fn from_char(c: char) -> Option<Self> {
-            match c {
-                '.' => Some(TestCell::Empty),
-                '#' => Some(TestCell::Full),
-                _ => None,
-            }
-        }
-    }
     fn full_grid(width: usize, height: usize, edge: EdgeMode) -> Grid<TestCell> {
         let mut grid = Grid::<TestCell>::new(width, height, edge).unwrap();
         for y in 0..height {
