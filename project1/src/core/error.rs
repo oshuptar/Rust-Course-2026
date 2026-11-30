@@ -5,5 +5,8 @@ pub enum Error {
     OutOfBounds,
     
     #[error("Error: provide a positive value for width and height!")]
-    GridInitialisationError
+    GridInitialisation,
+
+    #[error("Error: wrong neighbor count for a rule! Expected: {expected}. Got: {got}")]
+    WrongNeighbourCount {expected: usize, got: usize},
 }

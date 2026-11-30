@@ -40,7 +40,7 @@ impl<C: Cell> Grid<C> {
     }
     pub fn new(width: usize, height: usize, edge_mode: EdgeMode) -> Result<Self, Error> {
         if height == 0 || width == 0 {
-            return Err(Error::GridInitialisationError);
+            return Err(Error::GridInitialisation);
         }
         Ok(Grid::<C> {
             width,
@@ -173,8 +173,8 @@ mod tests {
     fn new_rejects_zero_width_and_zero_height() {
         let zero_width = Grid::<TestCell>::new(0, 3, EdgeMode::Dead);
         let zero_height = Grid::<TestCell>::new(3, 0, EdgeMode::Dead);
-        assert!(matches!(zero_width, Err(Error::GridInitialisationError)));
-        assert!(matches!(zero_height, Err(Error::GridInitialisationError)));
+        assert!(matches!(zero_width, Err(Error::GridInitialisation)));
+        assert!(matches!(zero_height, Err(Error::GridInitialisation)));
     }
     #[test]
     fn dead_edge_gives_default_off_every_side() {
