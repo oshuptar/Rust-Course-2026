@@ -39,4 +39,7 @@ pub enum Error {
         width: usize,
         height: usize,
     },
+
+    #[error("could not read file: {0}")]
+    Io(#[from] std::io::Error),
 }

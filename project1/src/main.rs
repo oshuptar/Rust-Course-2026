@@ -1,3 +1,7 @@
+mod app;
+use clap::Parser;
+use app::cli::Args;
+
 fn main() {
-    println!("Hello, world!");
+    let args = Args::parse();
 }
