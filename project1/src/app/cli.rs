@@ -3,7 +3,7 @@ use project1::EdgeMode;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, ValueEnum)]
-enum RuleName {
+pub(crate) enum RuleName {
     Life,
     BrainsBrain,
     LangtonsAnt,
@@ -29,29 +29,29 @@ impl From<EdgeModeArg> for EdgeMode {
 pub(crate) struct Args {
     /// Which automaton to run
     #[arg(long, value_enum, ignore_case = true)]
-    rule: RuleName,
+    pub(crate) rule: RuleName,
 
     /// Pattern file; the grid is filled randomly if omitted
     #[arg(long)]
-    path: PathBuf,
+    pub(crate) path: PathBuf,
 
     /// Grid width in cells
     #[arg(long, default_value_t = 10)]
-    width: usize,
+    pub(crate) width: usize,
 
     /// Grid height in cells
     #[arg(long, default_value_t = 10)]
-    height: usize,
+    pub(crate) height: usize,
 
     /// Edge Mode for the neighbors
     #[arg(long, value_enum, ignore_case = true)]
-    edge_mode: EdgeModeArg,
+    pub(crate) edge_mode: EdgeModeArg,
 
     /// Number of steps (generations).
     #[arg(long, default_value_t = 1000)]
-    steps: usize,
+    pub(crate) steps: usize,
 
     /// The delay between steps (in ms)
     #[arg(long, default_value_t = 50)]
-    delay: usize,
+    pub(crate) delay: usize,
 }

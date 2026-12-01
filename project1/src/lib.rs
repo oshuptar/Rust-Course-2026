@@ -8,6 +8,7 @@ pub use core::error::Error;
 pub use core::grid::EdgeMode;
 pub use core::grid::Grid;
 pub use core::neighbourhood::Neighbourhood;
+pub use core::rule::Rule;
 pub use core::simulation::Simulation;
 mod parser;
 pub use parser::{Pattern, parse_pattern};
