@@ -1,2 +1,2 @@
-mod core;
-mod automata;
+pub mod automata;pub mod core;
+
