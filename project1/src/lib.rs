@@ -10,4 +10,4 @@ pub use core::grid::Grid;
 pub use core::neighbourhood::Neighbourhood;
 pub use core::simulation::Simulation;
 mod parser;
-pub use parser::parse_pattern;
+pub use parser::{Pattern, parse_pattern};

@@ -1,7 +1,6 @@
 use crate::core::cell::Cell;
 use crate::core::error::Error;
 use crate::core::error::Error::RowsOfDifferentLength;
-use crate::core::grid::{EdgeMode, Grid};
 
 fn parse_row<C: Cell>(line: &str, line_number: usize) -> Result<Vec<C>, Error> {
     line.chars()
@@ -16,7 +15,14 @@ fn parse_row<C: Cell>(line: &str, line_number: usize) -> Result<Vec<C>, Error> {
         .collect()
 }
 
-pub fn parse_pattern<C: Cell>(text: &str, edge_mode: EdgeMode) -> Result<Grid<C>, Error> {
+#[derive(Debug)]
+pub struct Pattern<C: Cell> {
+    pub(crate) width: usize,
+    pub(crate) height: usize,
+    pub(crate) cells: Vec<C>,
+}
+
+pub fn parse_pattern<C: Cell>(text: &str) -> Result<Pattern<C>, Error> {
     let height = text.lines().count();
     let mut width = Option::None;
     let mut cells: Vec<C> = Vec::<C>::new();
@@ -30,16 +36,23 @@ pub fn parse_pattern<C: Cell>(text: &str, edge_mode: EdgeMode) -> Result<Grid<C>
     let Some(width) = width.filter(|w| *w > 0) else {
         return Err(Error::EmptyPattern);
     };
-    let grid = Grid::from_cells(width, height, edge_mode, cells)?;
-    Ok(grid)
+    Ok(Pattern {
+        width,
+        height,
+        cells,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::grid::{EdgeMode, Grid};
     use crate::core::test_utils::{SpreadRule, TestCell};
     fn parse(text: &str) -> Result<Grid<TestCell>, Error> {
-        parse_pattern::<TestCell>(text, EdgeMode::Dead)
+        grid_from(text, EdgeMode::Dead)
+    }
+    fn grid_from(text: &str, edge_mode: EdgeMode) -> Result<Grid<TestCell>, Error> {
+        Grid::from_pattern(parse_pattern::<TestCell>(text)?, edge_mode)
     }
     #[test]
     fn parse_row_converts_symbols_in_order() {
@@ -75,6 +88,12 @@ mod tests {
         ));
     }
     #[test]
+    fn the_pattern_has_the_size_of_the_text() {
+        let pattern = parse_pattern::<TestCell>("..#\n#..").unwrap();
+        assert_eq!((pattern.width, pattern.height), (3, 2));
+        assert_eq!(pattern.cells.len(), 6);
+    }
+    #[test]
     fn the_grid_is_sized_to_the_text() {
         let grid = parse("..#\n#..").unwrap();
         assert_eq!(grid.to_string(), "..#\n#..");
@@ -92,8 +111,8 @@ mod tests {
     }
     #[test]
     fn the_given_edge_mode_is_kept() {
-        let mut wrap = parse_pattern::<TestCell>("#..", EdgeMode::Wrap).unwrap();
-        let mut dead = parse_pattern::<TestCell>("#..", EdgeMode::Dead).unwrap();
+        let mut wrap = grid_from("#..", EdgeMode::Wrap).unwrap();
+        let mut dead = grid_from("#..", EdgeMode::Dead).unwrap();
         wrap.next_generation(&SpreadRule).unwrap();
         dead.next_generation(&SpreadRule).unwrap();
         assert_eq!(wrap.to_string(), "###");

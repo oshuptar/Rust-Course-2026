@@ -1,5 +1,6 @@
 use super::{cell::Cell, error::Error, rule::Rule};
 use crate::core::rule::Step;
+use crate::parser::Pattern;
 use std::fmt::{Display, Formatter, Write};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +51,10 @@ impl<C: Cell> Grid<C> {
             cells: vec![C::default(); width * height],
         })
     }
-    pub fn from_cells(
+    pub fn from_pattern(pattern: Pattern<C>, edge_mode: EdgeMode) -> Result<Self, Error> {
+        Self::from_cells(pattern.width, pattern.height, edge_mode, pattern.cells)
+    }
+    fn from_cells(
         width: usize,
         height: usize,
         edge_mode: EdgeMode,
