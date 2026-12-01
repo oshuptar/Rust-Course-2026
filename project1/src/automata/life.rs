@@ -41,8 +41,9 @@ impl Rule<LifeCell> for LifeRule {
 }
 #[cfg(test)]
 mod tests {
-    use crate::core::error::Error;
     use super::*;
+    use crate::core::error::Error;
+    use crate::core::grid::{EdgeMode, Grid};
     use crate::core::rule::Step;
 
     /// A Moore neighbourhood (8 cells) with `alive` live cells and the rest dead.
@@ -78,9 +79,12 @@ mod tests {
     fn life_rejects_a_wrong_number_of_neighbours() {
         let result = LifeRule.step(&LifeCell::Dead, &[LifeCell::Alive; 4]);
         assert!(matches!(
-        result,
-        Err(Error::WrongNeighbourCount { expected: 8, got: 4 })
-    ));
+            result,
+            Err(Error::WrongNeighbourCount {
+                expected: 8,
+                got: 4
+            })
+        ));
     }
 
     #[test]
@@ -94,5 +98,27 @@ mod tests {
     #[test]
     fn the_empty_life_cell_is_dead() {
         assert_eq!(LifeCell::default(), LifeCell::Dead);
+    }
+    #[test]
+    fn blinker_oscillates_with_period_two() {
+        let mut grid = Grid::<LifeCell>::new(5, 5, EdgeMode::Dead).unwrap();
+        for x in 1..=3 {
+            grid.write(x, 2, LifeCell::Alive).unwrap();
+        }
+        let horizontal = grid.to_string();
+        grid.next_generation(&LifeRule).unwrap();
+        assert_eq!(grid.to_string(), ".....\n..#..\n..#..\n..#..\n.....");
+        grid.next_generation(&LifeRule).unwrap();
+        assert_eq!(grid.to_string(), horizontal);
+    }
+
+    #[test]
+    fn blinker_wraps_around_the_edge_on_a_torus() {
+        let mut grid = Grid::<LifeCell>::new(5, 5, EdgeMode::Wrap).unwrap();
+        for x in [4, 0, 1] {
+            grid.write(x, 2, LifeCell::Alive).unwrap();
+        }
+        grid.next_generation(&LifeRule).unwrap();
+        assert_eq!(grid.to_string(), ".....\n#....\n#....\n#....\n.....");
     }
 }
