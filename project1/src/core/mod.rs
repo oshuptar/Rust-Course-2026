@@ -6,4 +6,4 @@ pub(crate) mod rule;
 pub(crate) mod simulation;
 
 #[cfg(test)]
-mod test_utils; // module that is compiled only when running tests
+pub(crate) mod test_utils; // module that is compiled only when running tests

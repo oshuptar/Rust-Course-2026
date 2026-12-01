@@ -41,13 +41,38 @@ impl<C: Cell> Grid<C> {
     }
     pub fn new(width: usize, height: usize, edge_mode: EdgeMode) -> Result<Self, Error> {
         if height == 0 || width == 0 {
-            return Err(Error::GridInitialisation);
+            return Err(Error::InvalidDimensions { width, height });
         }
         Ok(Grid::<C> {
             width,
             height,
             edge_mode,
             cells: vec![C::default(); width * height],
+        })
+    }
+    pub fn from_cells(
+        width: usize,
+        height: usize,
+        edge_mode: EdgeMode,
+        cells: Vec<C>,
+    ) -> Result<Self, Error> {
+        if width == 0 || height == 0 {
+            return Err(Error::InvalidDimensions { width, height });
+        }
+        let expected = width
+            .checked_mul(height)
+            .ok_or(Error::InvalidDimensions { width, height })?;
+        if cells.len() != expected {
+            return Err(Error::CellCountMismatch {
+                expected,
+                got: cells.len(),
+            });
+        }
+        Ok(Grid {
+            width,
+            height,
+            edge_mode,
+            cells,
         })
     }
     pub fn get(&self, x: usize, y: usize) -> Result<&C, Error> {
@@ -129,6 +154,38 @@ mod tests {
         grid
     }
     #[test]
+    fn from_cells_rejects_a_wrong_number_of_cells() {
+        let result = Grid::<TestCell>::from_cells(2, 2, EdgeMode::Dead, vec![TestCell::Empty; 3]);
+        assert!(matches!(
+            result,
+            Err(Error::CellCountMismatch {
+                expected: 4,
+                got: 3
+            })
+        ));
+    }
+
+    #[test]
+    fn new_rejects_zero_width_and_zero_height() {
+        let zero_width = Grid::<TestCell>::new(0, 3, EdgeMode::Dead);
+        let zero_height = Grid::<TestCell>::new(3, 0, EdgeMode::Dead);
+        assert!(matches!(
+            zero_width,
+            Err(Error::InvalidDimensions {
+                width: 0,
+                height: 3
+            })
+        ));
+        assert!(matches!(
+            zero_height,
+            Err(Error::InvalidDimensions {
+                width: 3,
+                height: 0
+            })
+        ));
+    }
+
+    #[test]
     fn get_rejects_x_equal_width_and_y_equal_height() {
         let grid = full_grid(3, 2, EdgeMode::Dead);
         assert!(matches!(grid.get(3, 0), Err(Error::OutOfBounds)));
@@ -147,13 +204,6 @@ mod tests {
             Err(Error::OutOfBounds)
         ));
         assert!(grid.write(2, 1, TestCell::Empty).is_ok());
-    }
-    #[test]
-    fn new_rejects_zero_width_and_zero_height() {
-        let zero_width = Grid::<TestCell>::new(0, 3, EdgeMode::Dead);
-        let zero_height = Grid::<TestCell>::new(3, 0, EdgeMode::Dead);
-        assert!(matches!(zero_width, Err(Error::GridInitialisation)));
-        assert!(matches!(zero_height, Err(Error::GridInitialisation)));
     }
     #[test]
     fn dead_edge_gives_default_off_every_side() {
