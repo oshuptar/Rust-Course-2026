@@ -1,15 +1,9 @@
 //! Shared helpers for tests. Compiled only with `cargo test`.
 
-use super::{
-    cell::Cell,
-    error::Error,
-    neighbourhood::Neighbourhood,
-    rule::Rule,
-};
+use super::{cell::Cell, error::Error, neighbourhood::Neighbourhood, rule::Rule};
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum TestCell {
-    #[default]
     Empty,
     Full,
 }
@@ -38,19 +32,24 @@ impl Rule<TestCell> for FillRule {
     fn neighbourhood(&self) -> Neighbourhood {
         Neighbourhood::VonNeumann
     }
-    fn step(&self, _cell: &TestCell, _neighbours: &[TestCell]) -> Result<TestCell, Error> {
-        Ok(TestCell::Full)
+    fn compute(&self, _cell: &TestCell, _neighbours: &[TestCell]) -> TestCell {
+        TestCell::Full
     }
 }
-pub(crate) struct FailingRule;
-impl Rule<TestCell> for FailingRule {
+
+/// Becomes `Full` if the cell or any neighbour is `Full`: it spreads by one cell per generation.
+pub(crate) struct SpreadRule;
+
+impl Rule<TestCell> for SpreadRule {
     fn neighbourhood(&self) -> Neighbourhood {
         Neighbourhood::VonNeumann
     }
-    fn step(&self, _cell: &TestCell, _neighbours: &[TestCell]) -> Result<TestCell, Error> {
-        Err(Error::WrongNeighbourCount {
-            expected: 4,
-            got: 0,
-        })
+
+    fn compute(&self, cell: &TestCell, neighbours: &[TestCell]) -> TestCell {
+        if *cell == TestCell::Full || neighbours.contains(&TestCell::Full) {
+            TestCell::Full
+        } else {
+            TestCell::Empty
+        }
     }
 }

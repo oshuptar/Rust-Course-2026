@@ -1,4 +1,5 @@
 use super::{cell::Cell, error::Error, rule::Rule};
+use crate::core::rule::Step;
 use std::fmt::{Display, Formatter, Write};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,7 +117,7 @@ impl<C: Cell> Grid<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::test_utils::TestCell;
+    use crate::core::test_utils::{SpreadRule, TestCell};
 
     fn full_grid(width: usize, height: usize, edge: EdgeMode) -> Grid<TestCell> {
         let mut grid = Grid::<TestCell>::new(width, height, edge).unwrap();
@@ -184,15 +185,16 @@ mod tests {
 
     #[test]
     fn display_has_newlines_between_rows() {
-        let mut grid = full_grid(3, 3, EdgeMode::Dead);
+        let grid = full_grid(3, 3, EdgeMode::Dead);
         assert_eq!(grid.to_string(), "###\n###\n###");
     }
-
-    // TODO: define a small rule (e.g. Life) and test that next_generation computes
-    // every new state from the old generation only, not from already updated cells.
     #[test]
-    #[ignore = "needs a real rule"]
     fn next_generation_uses_only_the_old_generation() {
-        todo!()
+        let mut grid = Grid::<TestCell>::new(5, 1, EdgeMode::Dead).unwrap();
+        grid.write(0, 0, TestCell::Full).unwrap();
+        grid.next_generation(&SpreadRule).unwrap();
+        let row: Vec<&TestCell> = (0..5).map(|x| grid.get(x, 0).unwrap()).collect();
+        let (f, e) = (&TestCell::Full, &TestCell::Empty);
+        assert_eq!(row, vec![f, f, e, e, e]);
     }
 }

@@ -1,9 +1,9 @@
-mod cell;
-mod error;
-mod grid;
-mod neighbourhood;
-mod rule;
-mod simulation;
+pub(crate) mod cell;
+pub(crate) mod error;
+pub(crate) mod grid;
+pub(crate) mod neighbourhood;
+pub(crate) mod rule;
+pub(crate) mod simulation;
 
 #[cfg(test)]
 mod test_utils; // module that is compiled only when running tests

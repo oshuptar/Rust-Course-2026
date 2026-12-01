@@ -26,7 +26,7 @@ impl<C: Cell, R: Rule<C>> Simulation<C, R> {
 mod tests {
     use super::*;
     use crate::core::grid::EdgeMode;
-    use crate::core::test_utils::{FailingRule, FillRule, TestCell};
+    use crate::core::test_utils::{FillRule, TestCell};
     fn simulation<R: Rule<TestCell>>(rule: R) -> Simulation<TestCell, R> {
         let grid = Grid::<TestCell>::new(2, 2, EdgeMode::Dead).unwrap();
         Simulation::new(rule, grid)
@@ -51,13 +51,5 @@ mod tests {
         sim.run_generation().unwrap();
         assert_eq!(sim.grid.get(0, 0).unwrap(), &TestCell::Full);
         assert_eq!(sim.grid.get(1, 1).unwrap(), &TestCell::Full);
-    }
-    #[test]
-    fn failed_step_keeps_the_generation_and_the_grid() {
-        let mut sim = simulation(FailingRule);
-        let result = sim.run_generation();
-        assert!(matches!(result, Err(Error::WrongNeighbourCount { .. })));
-        assert_eq!(sim.generation, 0);
-        assert_eq!(sim.grid.get(0, 0).unwrap(), &TestCell::Empty);
     }
 }
