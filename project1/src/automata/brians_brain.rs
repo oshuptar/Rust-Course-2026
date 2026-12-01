@@ -29,7 +29,6 @@ impl Cell for BrainCell {
 }
 
 pub struct BriansBrainRule;
-
 impl Rule<BrainCell> for BriansBrainRule {
     fn neighbourhood(&self) -> Neighbourhood {
         Neighbourhood::Moore
