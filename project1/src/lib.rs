@@ -1,3 +1,11 @@
-pub mod automata;
-pub mod core;
-pub mod parser;
+mod automata;
+pub use automata::brians_brain::{BrainCell, BriansBrainRule};
+pub use automata::langtons_ant::{AntCell, LangtonsAntRule};
+pub use automata::life::{LifeCell, LifeRule};
+mod core;
+pub use core::error::Error;
+pub use core::grid::Grid;
+pub use core::neighbourhood::Neighbourhood;
+pub use core::simulation::Simulation;
+mod parser;
+pub use parser::parse_pattern;

@@ -75,6 +75,31 @@ impl<C: Cell> Grid<C> {
             cells,
         })
     }
+    pub fn paste(&mut self, other: &Grid<C>, x: usize, y: usize) -> Result<(), Error> {
+        let fits = x
+            .checked_add(other.width)
+            .is_some_and(|end| end <= self.width)
+            && y.checked_add(other.height)
+                .is_some_and(|end| end <= self.height);
+        if !fits {
+            return Err(Error::PatternDoesNotFit {
+                x,
+                y,
+                pattern_width: other.width,
+                pattern_height: other.height,
+                width: self.width,
+                height: self.height,
+            });
+        }
+
+        for (dy, row) in (y..y + other.height).enumerate() {
+            for (dx, column) in (x..x + other.width).enumerate() {
+                self.write(column, row, other.get(dx, dy)?.clone())?;
+            }
+        }
+
+        Ok(())
+    }
     pub fn get(&self, x: usize, y: usize) -> Result<&C, Error> {
         self.bound_check(x, y)?;
         match self.cells.get(self.index(x, y)) {
@@ -246,5 +271,84 @@ mod tests {
         let row: Vec<&TestCell> = (0..5).map(|x| grid.get(x, 0).unwrap()).collect();
         let (f, e) = (&TestCell::Full, &TestCell::Empty);
         assert_eq!(row, vec![f, f, e, e, e]);
+    }
+
+    // -- tests `paste`
+
+    fn empty_grid(width: usize, height: usize) -> Grid<TestCell> {
+        Grid::<TestCell>::new(width, height, EdgeMode::Dead).unwrap()
+    }
+    #[test]
+    fn paste_copies_the_pattern_at_the_given_position() {
+        let mut grid = empty_grid(5, 4);
+        let pattern = full_grid(2, 2, EdgeMode::Dead);
+        grid.paste(&pattern, 1, 1).unwrap();
+        assert_eq!(grid.to_string(), ".....\n.##..\n.##..\n.....");
+    }
+
+    #[test]
+    fn paste_keeps_the_orientation_of_the_pattern() {
+        let mut pattern = empty_grid(2, 2);
+        pattern.write(1, 0, TestCell::Full).unwrap(); // only the top-right cell is full
+        let mut grid = empty_grid(4, 3);
+        grid.paste(&pattern, 1, 1).unwrap();
+        assert_eq!(grid.to_string(), "....\n..#.\n....");
+    }
+
+    #[test]
+    fn paste_works_for_a_non_square_pattern() {
+        let mut grid = empty_grid(5, 3);
+        let pattern = full_grid(3, 1, EdgeMode::Dead);
+        grid.paste(&pattern, 1, 2).unwrap();
+        assert_eq!(grid.to_string(), ".....\n.....\n.###.");
+    }
+
+    #[test]
+    fn paste_overwrites_covered_cells_including_with_empty_ones() {
+        let mut grid = full_grid(3, 3, EdgeMode::Dead);
+        let pattern = empty_grid(2, 1);
+        grid.paste(&pattern, 0, 1).unwrap();
+        assert_eq!(grid.to_string(), "###\n..#\n###");
+    }
+
+    #[test]
+    fn a_pattern_that_fits_exactly_is_accepted() {
+        let mut whole = empty_grid(3, 2);
+        whole.paste(&full_grid(3, 2, EdgeMode::Dead), 0, 0).unwrap();
+        assert_eq!(whole.to_string(), "###\n###");
+
+        let mut corner = empty_grid(5, 4);
+        corner
+            .paste(&full_grid(2, 2, EdgeMode::Dead), 3, 2)
+            .unwrap();
+        assert_eq!(corner.get(4, 3).unwrap(), &TestCell::Full);
+    }
+
+    #[test]
+    fn a_pattern_one_cell_too_wide_does_not_fit() {
+        let mut grid = empty_grid(5, 4);
+        let result = grid.paste(&full_grid(2, 2, EdgeMode::Dead), 4, 0);
+        assert!(matches!(result, Err(Error::PatternDoesNotFit { .. })));
+    }
+    #[test]
+    fn a_pattern_one_cell_too_tall_does_not_fit() {
+        let mut grid = empty_grid(5, 4);
+        let result = grid.paste(&full_grid(2, 2, EdgeMode::Dead), 0, 3);
+        assert!(matches!(result, Err(Error::PatternDoesNotFit { .. })));
+    }
+
+    #[test]
+    fn a_huge_position_is_an_error_and_not_an_overflow() {
+        let mut grid = empty_grid(5, 4);
+        let result = grid.paste(&full_grid(2, 2, EdgeMode::Dead), usize::MAX, 0);
+        assert!(matches!(result, Err(Error::PatternDoesNotFit { .. })));
+    }
+
+    #[test]
+    fn a_failed_paste_leaves_the_grid_unchanged() {
+        let mut grid = empty_grid(5, 4);
+        let before = grid.to_string();
+        let _ = grid.paste(&full_grid(2, 2, EdgeMode::Dead), 4, 3);
+        assert_eq!(grid.to_string(), before);
     }
 }
