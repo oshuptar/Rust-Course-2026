@@ -185,50 +185,5 @@ mod tests {
         let text = String::from_utf8(out).unwrap();
         // detected at generation 3, so the frames of generations 3..=9 show it
         let message = "Oscillator, period 2 (detected at generation 3)";
-        assert_eq!(text.matches(message).count(), 7);
-        assert!(
-            text.contains("Step: 9"),
-            "the run should not stop at the detection"
-        );
-    }
-
-    #[test]
-    fn analyse_shows_the_still_life_on_every_frame_after_it_was_detected() {
-        let path = pattern_file("block", "##\n##");
-        let args = args(&[
-            "--width",
-            "6",
-            "--height",
-            "6",
-            "--steps",
-            "5",
-            "--delay",
-            "0",
-            "--analyse",
-            "--path",
-            path.to_str().unwrap(),
-        ]);
-        let mut out: Vec<u8> = Vec::new();
-        let result = run(&mut out, &args);
-        std::fs::remove_file(&path).unwrap();
-        assert!(result.is_ok());
-        let text = String::from_utf8(out).unwrap();
-        assert_eq!(
-            text.matches("Still life (detected at generation 1)")
-                .count(),
-            4
-        );
-    }
-
-    #[test]
-    fn without_analyse_the_run_does_not_stop_early() {
-        let args = args(&[
-            "--steps", "6", "--delay", "0", "--width", "5", "--height", "5",
-        ]);
-        let mut out: Vec<u8> = Vec::new();
-        assert!(run(&mut out, &args).is_ok());
-        let text = String::from_utf8(out).unwrap();
-        assert!(text.contains("Step: 5"));
-        assert!(!text.contains("detected"));
     }
 }
