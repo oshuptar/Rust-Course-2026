@@ -40,7 +40,7 @@ pub enum Error {
         height: usize,
     },
 
-    #[error("could not read file: {0}")]
+    #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
 }
 
@@ -65,6 +65,6 @@ mod tests {
     #[test]
     fn the_io_error_message_contains_the_original_message() {
         let error = Error::from(io::Error::new(io::ErrorKind::NotFound, "no such file"));
-        assert_eq!(error.to_string(), "could not read file: no such file");
+        assert_eq!(error.to_string(), "I/O error: no such file");
     }
 }

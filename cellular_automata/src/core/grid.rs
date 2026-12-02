@@ -118,6 +118,11 @@ impl<C: Cell> Grid<C> {
         let y = self.height.saturating_sub(other.height) / 2;
         self.paste(other, x, y)
     }
+    /// The number of cells that are not in the default ("empty") state.
+    pub fn live_cells(&self) -> usize {
+        let empty = C::default();
+        self.cells.iter().filter(|&cell| cell != &empty).count()
+    }
     pub fn get(&self, x: usize, y: usize) -> Result<&C, Error> {
         self.bound_check(x, y)?;
         match self.cells.get(self.index(x, y)) {
@@ -413,5 +418,15 @@ mod tests {
         let before = grid.to_string();
         let _ = grid.paste(&full_grid(2, 2, EdgeMode::Dead), 4, 3);
         assert_eq!(grid.to_string(), before);
+    }
+
+    #[test]
+    fn live_cells_counts_the_cells_that_differ_from_the_default() {
+        let mut grid = empty_grid(5, 4);
+        assert_eq!(grid.live_cells(), 0);
+        grid.write(1, 1, TestCell::Full).unwrap();
+        grid.write(4, 3, TestCell::Full).unwrap();
+        assert_eq!(grid.live_cells(), 2);
+        assert_eq!(full_grid(3, 2, EdgeMode::Dead).live_cells(), 6);
     }
 }

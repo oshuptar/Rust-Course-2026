@@ -2,6 +2,7 @@ mod app;
 
 use crate::app::render::{Cycle, render};
 use app::cli::{Args, RuleName};
+use app::csv::CsvLog;
 use app::loader::load_pattern;
 use cellular_automata::{
     AntCell, BrainCell, BriansBrainRule, Cell, CycleDetector, Error, Grid, LangtonsAntRule,
@@ -27,13 +28,16 @@ fn build_grid<C: Cell>(args: &Args) -> Result<Grid<C>, Error> {
 /// The cell type is fixed by the rule, so the rule picks the generic parameters.
 fn run_with<C: Cell, R: Rule<C>, W: Write>(out: &mut W, rule: R, args: &Args) -> Result<(), Error> {
     let grid = build_grid(args)?;
+    let mut csv = CsvLog::open(args.csv.as_deref())?;
+    csv.record(0, &grid)?;
     let mut detector = args.analyse.then(|| CycleDetector::new(&grid));
     let mut cycle: Option<Cycle> = None;
     let mut simulation = Simulation::new(rule, grid);
     for step in 0..args.steps {
         render(out, simulation.get_grid(), step, cycle.as_ref(), args.delay)?;
         simulation.run_generation()?;
-        if cycle.is_none()  {
+        csv.record(step + 1, simulation.get_grid())?;
+        if cycle.is_none() {
             let generation = step + 1;
             cycle = detector
                 .as_mut()
@@ -44,7 +48,7 @@ fn run_with<C: Cell, R: Rule<C>, W: Write>(out: &mut W, rule: R, args: &Args) ->
                 });
         }
     }
-    Ok(())
+    csv.finish()
 }
 
 fn run<W: Write>(out: &mut W, args: &Args) -> Result<(), Error> {
@@ -185,5 +189,40 @@ mod tests {
         let text = String::from_utf8(out).unwrap();
         // detected at generation 3, so the frames of generations 3..=9 show it
         let message = "Oscillator, period 2 (detected at generation 3)";
+    }
+
+    #[test]
+    fn csv_gets_the_live_cell_count_of_every_generation() {
+        let pattern = pattern_file("csv_blinker", "###");
+        let csv =
+            std::env::temp_dir().join(format!("cellular_automata_{}_run.csv", std::process::id()));
+        let args = args(&[
+            "--width",
+            "5",
+            "--height",
+            "5",
+            "--steps",
+            "3",
+            "--delay",
+            "0",
+            "--path",
+            pattern.to_str().unwrap(),
+            "--csv",
+            csv.to_str().unwrap(),
+        ]);
+        let mut out: Vec<u8> = Vec::new();
+        let result = run(&mut out, &args);
+        let text = std::fs::read_to_string(&csv);
+        std::fs::remove_file(&pattern).unwrap();
+        std::fs::remove_file(&csv).unwrap();
+        assert!(result.is_ok());
+        assert_eq!(text.unwrap(), "generation,live_cells\n0,3\n1,3\n2,3\n3,3\n");
+    }
+
+    #[test]
+    fn an_unwritable_csv_path_is_an_io_error() {
+        let args = args(&["--delay", "0", "--csv", "/no/such/directory/out.csv"]);
+        let mut out: Vec<u8> = Vec::new();
+        assert!(matches!(run(&mut out, &args), Err(Error::Io(_))));
     }
 }
