@@ -93,6 +93,19 @@ impl Cell for AntCell {
             _ => None,
         }
     }
+    /// About one cell in twenty holds an ant, so the automaton has something to move.
+    fn random() -> Self {
+        let colour = if rand::random_bool(0.5) {
+            Colour::White
+        } else {
+            Colour::Black
+        };
+        if rand::random_bool(0.05) {
+            AntCell::WithAnt(colour, Direction::CLOCKWISE[rand::random_range(0..Direction::CLOCKWISE.len())])
+        } else {
+            AntCell::Plain(colour)
+        }
+    }
 }
 
 fn cross(a: (isize, isize), b: (isize, isize)) -> isize {

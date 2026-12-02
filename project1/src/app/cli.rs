@@ -33,7 +33,7 @@ pub(crate) struct Args {
 
     /// Pattern file; the grid is filled randomly if omitted
     #[arg(long)]
-    pub(crate) path: PathBuf,
+    pub(crate) path: Option<PathBuf>,
 
     /// Grid width in cells
     #[arg(long, default_value_t = 10)]

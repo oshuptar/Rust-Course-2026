@@ -23,7 +23,10 @@ impl<C: Cell, R: Rule<C>> Step<C> for R {
     fn step(&self, cell: &C, neighbours: &[C]) -> Result<C, Error> {
         let expected = self.neighbourhood().neighbors().len();
         if neighbours.len() != expected {
-            return Err(Error::WrongNeighbourCount { expected, got: neighbours.len(), });
+            return Err(Error::WrongNeighbourCount {
+                expected,
+                got: neighbours.len(),
+            });
         }
         Ok(self.compute(cell, neighbours))
     }
@@ -35,7 +38,11 @@ mod tests {
     use crate::core::test_utils::{FillRule, TestCell};
     #[test]
     fn accepts_the_expected_number_of_neighbours() {
-        assert!(FillRule.step(&TestCell::Full, &vec![TestCell::Full; 4]).is_ok());
+        assert!(
+            FillRule
+                .step(&TestCell::Full, &vec![TestCell::Full; 4])
+                .is_ok()
+        );
     }
     #[test]
     fn rejects_a_wrong_number_of_neighbours() {

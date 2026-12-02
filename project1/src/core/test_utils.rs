@@ -1,6 +1,6 @@
 //! Shared helpers for tests. Compiled only with `cargo test`.
 
-use super::{cell::Cell, error::Error, neighbourhood::Neighbourhood, rule::Rule};
+use super::{cell::Cell, neighbourhood::Neighbourhood, rule::Rule};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum TestCell {
@@ -23,6 +23,14 @@ impl Cell for TestCell {
             '.' => Some(TestCell::Empty),
             '#' => Some(TestCell::Full),
             _ => None,
+        }
+    }
+
+    fn random() -> Self {
+        if rand::random_bool(0.5) {
+            TestCell::Full
+        } else {
+            TestCell::Empty
         }
     }
 }

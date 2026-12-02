@@ -6,6 +6,11 @@ pub enum LifeCell {
     Dead,
 }
 
+impl LifeCell {
+    /// Every variant. `random` takes the count from here, so add new variants to this list.
+    const ALL: [LifeCell; 2] = [LifeCell::Alive, LifeCell::Dead];
+}
+
 impl Cell for LifeCell {
     fn default() -> Self {
         LifeCell::Dead
@@ -22,6 +27,9 @@ impl Cell for LifeCell {
             '#' => Some(LifeCell::Alive),
             _ => None,
         }
+    }
+    fn random() -> Self {
+        Self::ALL[rand::random_range(0..Self::ALL.len())]
     }
 }
 

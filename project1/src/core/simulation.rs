@@ -20,6 +20,10 @@ impl<C: Cell, R: Rule<C>> Simulation<C, R> {
         self.generation += 1;
         Ok(())
     }
+
+    pub fn get_grid(&self) -> &Grid<C> {
+        &self.grid
+    }
 }
 
 #[cfg(test)]

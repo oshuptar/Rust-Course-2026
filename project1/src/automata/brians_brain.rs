@@ -7,6 +7,11 @@ pub enum BrainCell {
     Dying,
 }
 
+impl BrainCell {
+    /// Every variant. `random` takes the count from here, so add new variants to this list.
+    const ALL: [BrainCell; 3] = [BrainCell::Off, BrainCell::On, BrainCell::Dying];
+}
+
 impl Cell for BrainCell {
     fn default() -> Self {
         BrainCell::Off
@@ -25,6 +30,9 @@ impl Cell for BrainCell {
             'o' => Some(BrainCell::Dying),
             _ => None,
         }
+    }
+    fn random() -> Self {
+        Self::ALL[rand::random_range(0..Self::ALL.len())]
     }
 }
 

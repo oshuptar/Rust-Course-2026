@@ -79,6 +79,14 @@ impl<C: Cell> Grid<C> {
             cells,
         })
     }
+    /// A grid of the given size, with every cell set by `C::random()`.
+    pub fn random(width: usize, height: usize, edge_mode: EdgeMode) -> Result<Self, Error> {
+        let count = width
+            .checked_mul(height)
+            .ok_or(Error::InvalidDimensions { width, height })?;
+        let cells = (0..count).map(|_| C::random()).collect();
+        Self::from_cells(width, height, edge_mode, cells)
+    }
     fn paste(&mut self, other: &Grid<C>, x: usize, y: usize) -> Result<(), Error> {
         let fits = x
             .checked_add(other.width)
@@ -105,8 +113,8 @@ impl<C: Cell> Grid<C> {
         Ok(())
     }
     pub fn paste_centered(&mut self, other: &Grid<C>) -> Result<(), Error> {
-        let x = self.width.saturating_sub(other.width)/2;
-        let y = self.height.saturating_sub(other.height)/2;
+        let x = self.width.saturating_sub(other.width) / 2;
+        let y = self.height.saturating_sub(other.height) / 2;
         self.paste(other, x, y)
     }
     pub fn get(&self, x: usize, y: usize) -> Result<&C, Error> {
@@ -282,19 +290,45 @@ mod tests {
         assert_eq!(row, vec![f, f, e, e, e]);
     }
 
+    // -- tests `random`
+
+    #[test]
+    fn random_grid_has_the_requested_size() {
+        let grid = Grid::<TestCell>::random(4, 3, EdgeMode::Dead).unwrap();
+        let text = grid.to_string();
+        assert_eq!(text.lines().count(), 3);
+        assert!(text.lines().all(|line| line.len() == 4));
+    }
+
+    #[test]
+    fn random_grid_rejects_zero_width_and_zero_height() {
+        let zero_width = Grid::<TestCell>::random(0, 3, EdgeMode::Dead);
+        let zero_height = Grid::<TestCell>::random(3, 0, EdgeMode::Dead);
+        assert!(matches!(zero_width, Err(Error::InvalidDimensions { .. })));
+        assert!(matches!(zero_height, Err(Error::InvalidDimensions { .. })));
+    }
+
+    #[test]
+    fn random_grid_rejects_a_size_that_overflows() {
+        let result = Grid::<TestCell>::random(usize::MAX, 2, EdgeMode::Dead);
+        assert!(matches!(result, Err(Error::InvalidDimensions { .. })));
+    }
+
     // -- tests `paste_centered`
 
     #[test]
     fn paste_centered_with_an_even_number_of_free_cells_leaves_equal_margins() {
         let mut grid = empty_grid(6, 4);
-        grid.paste_centered(&full_grid(2, 2, EdgeMode::Dead)).unwrap();
+        grid.paste_centered(&full_grid(2, 2, EdgeMode::Dead))
+            .unwrap();
         assert_eq!(grid.to_string(), "......\n..##..\n..##..\n......");
     }
 
     #[test]
     fn paste_centered_with_an_odd_number_of_free_cells_leaves_the_extra_cell_on_the_right() {
         let mut grid = empty_grid(4, 3);
-        grid.paste_centered(&full_grid(1, 1, EdgeMode::Dead)).unwrap();
+        grid.paste_centered(&full_grid(1, 1, EdgeMode::Dead))
+            .unwrap();
         assert_eq!(grid.to_string(), "....\n.#..\n....");
     }
 

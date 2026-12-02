@@ -7,12 +7,23 @@ use project1::{
     Rule, Simulation,
 };
 
+fn build_grid<C: Cell>(args: &Args) -> Result<Grid<C>, Error> {
+    let grid = match &args.path {
+        None => Grid::<C>::random(args.width, args.height, args.edge_mode.into())?,
+        Some(path) => {
+            let mut grid = Grid::<C>::new(args.width, args.height, args.edge_mode.into())?;
+            let pattern = load_pattern::<C>(path)?;
+            let pattern_grid = Grid::from_pattern(pattern, args.edge_mode.into())?;
+            grid.paste_centered(&pattern_grid)?;
+            grid
+        }
+    };
+    Ok(grid)
+}
+
 /// The cell type is fixed by the rule, so the rule picks the generic parameters.
 fn run_with<C: Cell, R: Rule<C>>(rule: R, args: &Args) -> Result<(), Error> {
-    let pattern = load_pattern::<C>(&args.path)?;
-    let mut grid = Grid::<C>::new(args.width, args.height, args.edge_mode.into())?;
-    let pattern_grid = Grid::from_pattern(pattern, args.edge_mode.into())?;
-    grid.paste_centered(&pattern_grid)?;
+    let grid = build_grid(args)?;
     let mut simulation = Simulation::new(rule, grid);
     for _ in 0..args.steps {
         simulation.run_generation()?;
@@ -22,9 +33,9 @@ fn run_with<C: Cell, R: Rule<C>>(rule: R, args: &Args) -> Result<(), Error> {
 
 fn run(args: &Args) -> Result<(), Error> {
     match args.rule {
-        RuleName::Life => run_with::<LifeCell, _>(LifeRule, args),
-        RuleName::BrainsBrain => run_with::<BrainCell, _>(BriansBrainRule, args),
-        RuleName::LangtonsAnt => run_with::<AntCell, _>(LangtonsAntRule, args),
+        RuleName::Life => Ok(run_with::<LifeCell, _>(LifeRule, args)?),
+        RuleName::BrainsBrain => Ok(run_with::<BrainCell, _>(BriansBrainRule, args)?),
+        RuleName::LangtonsAnt => Ok(run_with::<AntCell, _>(LangtonsAntRule, args)?),
     }
 }
 
@@ -32,5 +43,98 @@ fn main() {
     if let Err(error) = run(&Args::parse()) {
         eprintln!("{error}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn args(extra: &[&str]) -> Args {
+        let mut line = vec!["project1", "--rule", "life", "--edge-mode", "dead"];
+        line.extend_from_slice(extra);
+        Args::try_parse_from(line).unwrap()
+    }
+
+    /// Writes a pattern file with a name that is unique to this test and process.
+    fn pattern_file(name: &str, text: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("project1_{}_{name}.txt", std::process::id()));
+        std::fs::write(&path, text).unwrap();
+        path
+    }
+
+    #[test]
+    fn without_a_path_the_grid_is_random_and_has_the_requested_size() {
+        let grid = build_grid::<LifeCell>(&args(&["--width", "7", "--height", "3"])).unwrap();
+        let text = grid.to_string();
+        assert_eq!(text.lines().count(), 3);
+        assert!(text.lines().all(|line| line.len() == 7));
+    }
+
+    #[test]
+    fn a_pattern_is_placed_in_the_center_of_an_empty_grid() {
+        let path = pattern_file("centered", "##\n##");
+        let path_arg = path.to_str().unwrap();
+        let grid = build_grid::<LifeCell>(&args(&[
+            "--width", "6", "--height", "4", "--path", path_arg,
+        ]));
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(grid.unwrap().to_string(), "......\n..##..\n..##..\n......");
+    }
+
+    #[test]
+    fn a_pattern_larger_than_the_grid_is_an_error() {
+        let path = pattern_file("too_large", "###\n###");
+        let path_arg = path.to_str().unwrap();
+        let result = build_grid::<LifeCell>(&args(&[
+            "--width", "2", "--height", "2", "--path", path_arg,
+        ]));
+        std::fs::remove_file(&path).unwrap();
+        assert!(matches!(result, Err(Error::PatternDoesNotFit { .. })));
+    }
+
+    #[test]
+    fn a_missing_file_is_an_io_error() {
+        let result = build_grid::<LifeCell>(&args(&["--path", "/no/such/pattern.txt"]));
+        assert!(matches!(result, Err(Error::Io(_))));
+    }
+
+    #[test]
+    fn a_pattern_with_an_unknown_symbol_is_an_error() {
+        let path = pattern_file("unknown_symbol", "#x");
+        let path_arg = path.to_str().unwrap();
+        let result = build_grid::<LifeCell>(&args(&["--path", path_arg]));
+        std::fs::remove_file(&path).unwrap();
+        assert!(matches!(result, Err(Error::UnknownSymbol { .. })));
+    }
+
+    #[test]
+    fn a_zero_sized_grid_is_an_error() {
+        let result = build_grid::<LifeCell>(&args(&["--width", "0"]));
+        assert!(matches!(result, Err(Error::InvalidDimensions { .. })));
+    }
+
+    #[test]
+    fn run_executes_every_rule_for_the_given_number_of_steps() {
+        for rule in ["life", "brains-brain", "langtons-ant"] {
+            let args = Args::try_parse_from([
+                "project1",
+                "--rule",
+                rule,
+                "--edge-mode",
+                "wrap",
+                "--steps",
+                "5",
+            ])
+            .unwrap();
+            assert!(run(&args).is_ok(), "rule {rule} failed");
+        }
+    }
+
+    #[test]
+    fn an_unknown_rule_is_rejected_by_the_argument_parser() {
+        let result = Args::try_parse_from(["project1", "--rule", "nope", "--edge-mode", "dead"]);
+        assert!(result.is_err());
     }
 }
