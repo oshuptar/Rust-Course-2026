@@ -79,7 +79,7 @@ impl<C: Cell> Grid<C> {
             cells,
         })
     }
-    pub fn paste(&mut self, other: &Grid<C>, x: usize, y: usize) -> Result<(), Error> {
+    fn paste(&mut self, other: &Grid<C>, x: usize, y: usize) -> Result<(), Error> {
         let fits = x
             .checked_add(other.width)
             .is_some_and(|end| end <= self.width)
@@ -103,6 +103,11 @@ impl<C: Cell> Grid<C> {
         }
 
         Ok(())
+    }
+    pub fn paste_centered(&mut self, other: &Grid<C>) -> Result<(), Error> {
+        let x = self.width.saturating_sub(other.width)/2;
+        let y = self.height.saturating_sub(other.height)/2;
+        self.paste(other, x, y)
     }
     pub fn get(&self, x: usize, y: usize) -> Result<&C, Error> {
         self.bound_check(x, y)?;
@@ -275,6 +280,22 @@ mod tests {
         let row: Vec<&TestCell> = (0..5).map(|x| grid.get(x, 0).unwrap()).collect();
         let (f, e) = (&TestCell::Full, &TestCell::Empty);
         assert_eq!(row, vec![f, f, e, e, e]);
+    }
+
+    // -- tests `paste_centered`
+
+    #[test]
+    fn paste_centered_with_an_even_number_of_free_cells_leaves_equal_margins() {
+        let mut grid = empty_grid(6, 4);
+        grid.paste_centered(&full_grid(2, 2, EdgeMode::Dead)).unwrap();
+        assert_eq!(grid.to_string(), "......\n..##..\n..##..\n......");
+    }
+
+    #[test]
+    fn paste_centered_with_an_odd_number_of_free_cells_leaves_the_extra_cell_on_the_right() {
+        let mut grid = empty_grid(4, 3);
+        grid.paste_centered(&full_grid(1, 1, EdgeMode::Dead)).unwrap();
+        assert_eq!(grid.to_string(), "....\n.#..\n....");
     }
 
     // -- tests `paste`

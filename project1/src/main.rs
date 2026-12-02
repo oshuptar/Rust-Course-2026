@@ -10,7 +10,9 @@ use project1::{
 /// The cell type is fixed by the rule, so the rule picks the generic parameters.
 fn run_with<C: Cell, R: Rule<C>>(rule: R, args: &Args) -> Result<(), Error> {
     let pattern = load_pattern::<C>(&args.path)?;
-    let grid = Grid::from_pattern(pattern, args.edge_mode.into())?;
+    let mut grid = Grid::<C>::new(args.width, args.height, args.edge_mode.into())?;
+    let pattern_grid = Grid::from_pattern(pattern, args.edge_mode.into())?;
+    grid.paste_centered(&pattern_grid)?;
     let mut simulation = Simulation::new(rule, grid);
     for _ in 0..args.steps {
         simulation.run_generation()?;
