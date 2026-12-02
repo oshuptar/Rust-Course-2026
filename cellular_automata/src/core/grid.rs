@@ -150,6 +150,9 @@ impl<C: Cell> Grid<C> {
         }
     }
 
+    /// The states of the neighbours of cell `(x, y)`, in the order of `offsets`.
+    /// The result always has one entry per offset, so a neighbour outside the grid
+    /// (in `Dead` mode) is `C::default()` and does not shift the other entries.
     fn neighbors_of(&self, x: usize, y: usize, offsets: &[(isize, isize)]) -> Vec<C> {
         let mut vec = Vec::<C>::with_capacity(offsets.len());
         for (dx, dy) in offsets {

@@ -3,6 +3,12 @@ pub trait Rule<C: Cell> {
     fn neighbourhood(&self) -> Neighbourhood;
 
     /// Callers must make sure that the `neighbours.len()` is consistent with `neighbourhood().neighbours().len()` by calling `step()`
+    ///
+    /// `neighbors[i]` is the state of the neighbour at offset `neighbourhood().neighbors()[i]`.
+    /// So the neighbours come in the order of `Neighbourhood::neighbors`: clockwise from the west
+    /// (Moore: W, NW, N, NE, E, SE, S, SW; von Neumann: W, N, E, S). A neighbour outside the grid
+    /// keeps its place in the slice. Its state is `C::default()` in `Dead` mode. In `Wrap` mode
+    /// it is the state of the cell on the opposite edge.
     fn compute(&self, cell: &C, neighbors: &[C]) -> C;
     fn count_neighbours_in_state(neighbours: &[C], state: &C) -> usize {
         neighbours.iter().fold(0, |counter, neighbour| {
