@@ -55,6 +55,10 @@ pub(crate) struct Args {
     /// The delay between steps (in ms)
     #[arg(long, default_value_t = 500)]
     pub(crate) delay: usize,
+
+    /// Detect when the simulation repeats itself (a still life or an oscillator)
+    #[arg(long)]
+    pub(crate) analyse: bool,
 }
 
 #[cfg(test)]
@@ -73,6 +77,13 @@ mod tests {
         assert_eq!((args.width, args.height), (10, 10));
         assert_eq!((args.steps, args.delay), (1000, 500));
         assert!(args.path.is_none());
+        assert!(!args.analyse);
+    }
+
+    #[test]
+    fn the_analyse_flag_is_accepted() {
+        let args = parse(&["--rule", "life", "--edge-mode", "dead", "--analyse"]).unwrap();
+        assert!(args.analyse);
     }
 
     #[test]

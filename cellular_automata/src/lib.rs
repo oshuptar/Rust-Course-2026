@@ -3,6 +3,7 @@ pub use automata::brians_brain::{BrainCell, BriansBrainRule};
 pub use automata::langtons_ant::{AntCell, LangtonsAntRule};
 pub use automata::life::{LifeCell, LifeRule};
 mod core;
+pub use core::analysis::CycleDetector;
 pub use core::cell::Cell;
 pub use core::error::Error;
 pub use core::grid::EdgeMode;

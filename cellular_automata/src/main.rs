@@ -1,11 +1,11 @@
 mod app;
 
-use crate::app::render::render;
+use crate::app::render::{Cycle, render};
 use app::cli::{Args, RuleName};
 use app::loader::load_pattern;
 use cellular_automata::{
-    AntCell, BrainCell, BriansBrainRule, Cell, Error, Grid, LangtonsAntRule, LifeCell, LifeRule,
-    Rule, Simulation,
+    AntCell, BrainCell, BriansBrainRule, Cell, CycleDetector, Error, Grid, LangtonsAntRule,
+    LifeCell, LifeRule, Rule, Simulation,
 };
 use clap::Parser;
 use std::io::{self, Write};
@@ -27,10 +27,22 @@ fn build_grid<C: Cell>(args: &Args) -> Result<Grid<C>, Error> {
 /// The cell type is fixed by the rule, so the rule picks the generic parameters.
 fn run_with<C: Cell, R: Rule<C>, W: Write>(out: &mut W, rule: R, args: &Args) -> Result<(), Error> {
     let grid = build_grid(args)?;
+    let mut detector = args.analyse.then(|| CycleDetector::new(&grid));
+    let mut cycle: Option<Cycle> = None;
     let mut simulation = Simulation::new(rule, grid);
     for step in 0..args.steps {
-        render(out, simulation.get_grid(), step, args.delay)?;
+        render(out, simulation.get_grid(), step, cycle.as_ref(), args.delay)?;
         simulation.run_generation()?;
+        if cycle.is_none()  {
+            let generation = step + 1;
+            cycle = detector
+                .as_mut()
+                .and_then(|detector| detector.observe(simulation.get_grid(), generation))
+                .map(|period| Cycle {
+                    period,
+                    detected_at: generation,
+                });
+        }
     }
     Ok(())
 }
@@ -148,5 +160,75 @@ mod tests {
         let result =
             Args::try_parse_from(["cellular-automata", "--rule", "nope", "--edge-mode", "dead"]);
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn analyse_shows_the_oscillator_on_every_frame_after_it_was_detected() {
+        let path = pattern_file("blinker", "###");
+        let args = args(&[
+            "--width",
+            "5",
+            "--height",
+            "5",
+            "--steps",
+            "10",
+            "--delay",
+            "0",
+            "--analyse",
+            "--path",
+            path.to_str().unwrap(),
+        ]);
+        let mut out: Vec<u8> = Vec::new();
+        let result = run(&mut out, &args);
+        std::fs::remove_file(&path).unwrap();
+        assert!(result.is_ok());
+        let text = String::from_utf8(out).unwrap();
+        // detected at generation 3, so the frames of generations 3..=9 show it
+        let message = "Oscillator, period 2 (detected at generation 3)";
+        assert_eq!(text.matches(message).count(), 7);
+        assert!(
+            text.contains("Step: 9"),
+            "the run should not stop at the detection"
+        );
+    }
+
+    #[test]
+    fn analyse_shows_the_still_life_on_every_frame_after_it_was_detected() {
+        let path = pattern_file("block", "##\n##");
+        let args = args(&[
+            "--width",
+            "6",
+            "--height",
+            "6",
+            "--steps",
+            "5",
+            "--delay",
+            "0",
+            "--analyse",
+            "--path",
+            path.to_str().unwrap(),
+        ]);
+        let mut out: Vec<u8> = Vec::new();
+        let result = run(&mut out, &args);
+        std::fs::remove_file(&path).unwrap();
+        assert!(result.is_ok());
+        let text = String::from_utf8(out).unwrap();
+        assert_eq!(
+            text.matches("Still life (detected at generation 1)")
+                .count(),
+            4
+        );
+    }
+
+    #[test]
+    fn without_analyse_the_run_does_not_stop_early() {
+        let args = args(&[
+            "--steps", "6", "--delay", "0", "--width", "5", "--height", "5",
+        ]);
+        let mut out: Vec<u8> = Vec::new();
+        assert!(run(&mut out, &args).is_ok());
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("Step: 5"));
+        assert!(!text.contains("detected"));
     }
 }

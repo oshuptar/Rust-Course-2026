@@ -1,3 +1,4 @@
+pub(crate) mod analysis;
 pub(crate) mod cell;
 pub(crate) mod error;
 pub(crate) mod grid;

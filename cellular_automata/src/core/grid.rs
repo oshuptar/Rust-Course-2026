@@ -9,6 +9,7 @@ pub enum EdgeMode {
     Wrap,
 }
 
+#[derive(Clone, PartialEq)]
 pub struct Grid<C: Cell> {
     width: usize,
     height: usize,
