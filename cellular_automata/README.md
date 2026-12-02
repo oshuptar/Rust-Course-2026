@@ -20,10 +20,36 @@ Write `--` after `cargo run`. Options before it go to cargo, not to the program.
 | `--width`, `--height` | Grid size in cells                                                     | 10, 10   |
 | `--steps`             | Number of generations                                                  | 1000     |
 | `--delay`             | Delay between frames, in ms                                            | 500      |
+| `--analyse`           | Detect a still life or an oscillator and show it on every frame        | off      |
+| `--csv`               | Write the number of live cells of every generation to this CSV file    | none     |
 
 Example: `cargo run -- --rule life --edge-mode wrap --width 30 --height 15 --delay 100`
 
 To see the usage of the application, run `cargo run -- --help`.
+
+### Analysis and CSV
+
+With `--analyse`, the program detects when the simulation repeats itself. From the generation where it detects the
+cycle, every frame shows one more line under `Step:`:
+
+```
+Still life (detected at generation 1)
+Oscillator, period 2 (detected at generation 3)
+```
+
+The detection uses Brent's algorithm (`src/core/analysis.rs`). The detector may report the cycle a few generations after
+the state first repeats, and it may not find a cycle at
+all within `--steps` .
+
+With `--csv out.csv`, the program writes one line per generation, including generation 0:
+
+```
+generation,live_cells
+0,33
+1,19
+```
+
+A "live" cell is a cell that is not in the default state of its cell type.
 
 ### Sample patterns
 
@@ -50,10 +76,11 @@ src/
 ├── lib.rs                  library root: declares the modules, re-exports the public API
 ├── parser.rs               text -> Pattern (the pattern file format)
 ├── core/                   the generic framework
+│   ├── analysis.rs         CycleDetector: finds a still life or an oscillator (Brent's algorithm)
 │   ├── cell.rs             trait Cell
 │   ├── neighbourhood.rs    enum Neighbourhood (Moore, VonNeumann) and the neighbour order
 │   ├── rule.rs             trait Rule, and trait Step (checks the neighbour count)
-│   ├── grid.rs             Grid<C>, EdgeMode, Display, pasting, one generation
+│   ├── grid.rs             Grid<C>, EdgeMode, Display, pasting, one generation, live cell count
 │   ├── simulation.rs       Simulation<C, R>: grid + rule + generation counter
 │   ├── error.rs            enum Error (thiserror)
 │   └── test_utils.rs       cell and rules used only by tests
@@ -64,11 +91,14 @@ src/
 ├── main.rs                 argument handling, main loop, error printing, exit code
 └── app/                    application-only modules
     ├── cli.rs              command line arguments (clap)
+    ├── csv.rs              writes the live cell count of every generation to a CSV file
     ├── loader.rs           reads a pattern file from disk
-    └── render.rs           clears the terminal, prints the grid and the step number
+    └── render.rs           clears the terminal, prints the grid, the step number and the detected cycle
 ```
 
 Data flow: `cli` -> `loader` + `parser` -> `Grid` -> `Simulation` -> `render`.
+After every generation, the loop also feeds the new grid to the `CycleDetector` (`--analyse`) and to the CSV log
+(`--csv`).
 
 ### Order in which neighbours are visited
 
@@ -113,6 +143,10 @@ The pattern is placed in the centre of the grid.
 - **Testable output.** `render` and `run` take any `io::Write`. Tests pass a `Vec<u8>` instead of the terminal. The
   frame is flushed before the delay.
 - **Patterns that are too large** give an error and are not cropped.
+- **Cycle detection** (`--analyse`) and **CSV output** (`--csv`), described above. The file `ADDITIONS` lists the
+  additional functionality for the grade.
+- **I/O errors.** `Error::Io` is used for reading pattern files and for writing the CSV file, so its message is
+  `I/O error: ...`.
 
 ## Favourite module
 
@@ -124,6 +158,6 @@ neighbours" model.
 ## Tests
 
 `cargo test` runs the tests. They cover the grid, the simulation, the rules, the parser, the loader, the errors, the
-neighbourhood, the rendering and
-the application, including each automaton and both edge modes.
+neighbourhood, the cycle detection, the CSV log, the rendering and the application, including each automaton and both
+edge modes.
 
