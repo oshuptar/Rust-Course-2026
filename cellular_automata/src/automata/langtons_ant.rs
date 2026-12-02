@@ -101,7 +101,10 @@ impl Cell for AntCell {
             Colour::Black
         };
         if rand::random_bool(0.05) {
-            AntCell::WithAnt(colour, Direction::CLOCKWISE[rand::random_range(0..Direction::CLOCKWISE.len())])
+            AntCell::WithAnt(
+                colour,
+                Direction::CLOCKWISE[rand::random_range(0..Direction::CLOCKWISE.len())],
+            )
         } else {
             AntCell::Plain(colour)
         }

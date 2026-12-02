@@ -1,11 +1,14 @@
 mod app;
+
+use crate::app::render::render;
 use app::cli::{Args, RuleName};
 use app::loader::load_pattern;
-use clap::Parser;
-use project1::{
+use cellular_automata::{
     AntCell, BrainCell, BriansBrainRule, Cell, Error, Grid, LangtonsAntRule, LifeCell, LifeRule,
     Rule, Simulation,
 };
+use clap::Parser;
+use std::io::{self, Write};
 
 fn build_grid<C: Cell>(args: &Args) -> Result<Grid<C>, Error> {
     let grid = match &args.path {
@@ -22,25 +25,26 @@ fn build_grid<C: Cell>(args: &Args) -> Result<Grid<C>, Error> {
 }
 
 /// The cell type is fixed by the rule, so the rule picks the generic parameters.
-fn run_with<C: Cell, R: Rule<C>>(rule: R, args: &Args) -> Result<(), Error> {
+fn run_with<C: Cell, R: Rule<C>, W: Write>(out: &mut W, rule: R, args: &Args) -> Result<(), Error> {
     let grid = build_grid(args)?;
     let mut simulation = Simulation::new(rule, grid);
-    for _ in 0..args.steps {
+    for step in 0..args.steps {
+        render(out, simulation.get_grid(), step, args.delay)?;
         simulation.run_generation()?;
     }
     Ok(())
 }
 
-fn run(args: &Args) -> Result<(), Error> {
+fn run<W: Write>(out: &mut W, args: &Args) -> Result<(), Error> {
     match args.rule {
-        RuleName::Life => Ok(run_with::<LifeCell, _>(LifeRule, args)?),
-        RuleName::BrainsBrain => Ok(run_with::<BrainCell, _>(BriansBrainRule, args)?),
-        RuleName::LangtonsAnt => Ok(run_with::<AntCell, _>(LangtonsAntRule, args)?),
+        RuleName::Life => run_with::<LifeCell, _, _>(out, LifeRule, args),
+        RuleName::BrainsBrain => run_with::<BrainCell, _, _>(out, BriansBrainRule, args),
+        RuleName::LangtonsAnt => run_with::<AntCell, _, _>(out, LangtonsAntRule, args),
     }
 }
 
 fn main() {
-    if let Err(error) = run(&Args::parse()) {
+    if let Err(error) = run(&mut io::stdout().lock(), &Args::parse()) {
         eprintln!("{error}");
         std::process::exit(1);
     }
@@ -126,9 +130,13 @@ mod tests {
                 "wrap",
                 "--steps",
                 "5",
+                "--delay",
+                "0",
             ])
             .unwrap();
-            assert!(run(&args).is_ok(), "rule {rule} failed");
+            let mut out: Vec<u8> = Vec::new();
+            assert!(run(&mut out, &args).is_ok(), "rule {rule} failed");
+            assert!(!out.is_empty(), "rule {rule} rendered nothing");
         }
     }
 

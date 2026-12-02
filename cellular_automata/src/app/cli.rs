@@ -1,5 +1,5 @@
+use cellular_automata::EdgeMode;
 use clap::{Parser, ValueEnum};
-use project1::EdgeMode;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -11,7 +11,7 @@ pub(crate) enum RuleName {
 
 // The edge mode has to be mirrored, to add the support for clap
 #[derive(Clone, Copy, ValueEnum)]
-pub enum EdgeModeArg {
+pub(crate) enum EdgeModeArg {
     Dead,
     Wrap,
 }
@@ -25,6 +25,7 @@ impl From<EdgeModeArg> for EdgeMode {
     }
 }
 
+/// Runs a cellular automaton (Life, Brian's Brain or Langton's ant) on a grid.
 #[derive(Parser)]
 pub(crate) struct Args {
     /// Which automaton to run
@@ -52,6 +53,6 @@ pub(crate) struct Args {
     pub(crate) steps: usize,
 
     /// The delay between steps (in ms)
-    #[arg(long, default_value_t = 50)]
+    #[arg(long, default_value_t = 500)]
     pub(crate) delay: usize,
 }

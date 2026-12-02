@@ -1,7 +1,7 @@
-use project1::{Cell, Error, Pattern, parse_pattern};
+use cellular_automata::{Cell, Error, Pattern, parse_pattern};
 use std::path::Path;
 
-pub fn load_pattern<C: Cell>(path: &Path) -> Result<Pattern<C>, Error> {
+pub(crate) fn load_pattern<C: Cell>(path: &Path) -> Result<Pattern<C>, Error> {
     let text = std::fs::read_to_string(path)?;
     parse_pattern(&text)
 }
@@ -9,7 +9,7 @@ pub fn load_pattern<C: Cell>(path: &Path) -> Result<Pattern<C>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use project1::LifeCell;
+    use cellular_automata::LifeCell;
 
     #[test]
     fn reading_a_missing_file_gives_an_io_error() {
