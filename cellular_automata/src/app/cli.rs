@@ -56,3 +56,52 @@ pub(crate) struct Args {
     #[arg(long, default_value_t = 500)]
     pub(crate) delay: usize,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(extra: &[&str]) -> Result<Args, clap::Error> {
+        let mut line = vec!["cellular-automata"];
+        line.extend_from_slice(extra);
+        Args::try_parse_from(line)
+    }
+
+    #[test]
+    fn a_minimal_valid_command_line_gets_the_default_values() {
+        let args = parse(&["--rule", "life", "--edge-mode", "dead"]).unwrap();
+        assert_eq!((args.width, args.height), (10, 10));
+        assert_eq!((args.steps, args.delay), (1000, 500));
+        assert!(args.path.is_none());
+    }
+
+    #[test]
+    fn rule_and_edge_mode_names_ignore_case() {
+        assert!(parse(&["--rule", "LIFE", "--edge-mode", "Wrap"]).is_ok());
+    }
+
+    #[test]
+    fn edge_mode_arguments_map_to_the_library_edge_modes() {
+        assert_eq!(EdgeMode::from(EdgeModeArg::Dead), EdgeMode::Dead);
+        assert_eq!(EdgeMode::from(EdgeModeArg::Wrap), EdgeMode::Wrap);
+    }
+
+    #[test]
+    fn invalid_command_lines_are_rejected() {
+        let invalid: [&[&str]; 10] = [
+            &[],                                                           // nothing at all
+            &["--edge-mode", "dead"],                                      // rule missing
+            &["--rule", "life"],                                           // edge mode missing
+            &["--rule", "nope", "--edge-mode", "dead"],                    // unknown rule
+            &["--rule", "life", "--edge-mode", "torus"],                   // unknown edge mode
+            &["--rule", "life", "--edge-mode", "dead", "--width", "-3"],   // negative number
+            &["--rule", "life", "--edge-mode", "dead", "--height", "ten"], // not a number
+            &["--rule", "life", "--edge-mode", "dead", "--steps", "1.5"],  // not an integer
+            &["--rule", "life", "--edge-mode", "dead", "--delay"],         // value missing
+            &["--rule", "life", "--edge-mode", "dead", "--colour", "red"], // unknown option
+        ];
+        for line in invalid {
+            assert!(parse(line).is_err(), "should be rejected: {line:?}");
+        }
+    }
+}

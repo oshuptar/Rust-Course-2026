@@ -19,7 +19,7 @@ Write `--` after `cargo run`. Options before it go to cargo, not to the program.
 | `--path`              | Pattern file. Without it, the grid is filled randomly.                 | none     |
 | `--width`, `--height` | Grid size in cells                                                     | 10, 10   |
 | `--steps`             | Number of generations                                                  | 1000     |
-| `--delay`             | Delay between frames, in ms                                            | 50       |
+| `--delay`             | Delay between frames, in ms                                            | 500      |
 
 Example: `cargo run -- --rule life --edge-mode wrap --width 30 --height 15 --delay 100`
 
@@ -123,6 +123,7 @@ neighbours" model.
 
 ## Tests
 
-`cargo test` runs the tests. They cover the grid, the simulation, the rules, the parser, the loader, the rendering and
+`cargo test` runs the tests. They cover the grid, the simulation, the rules, the parser, the loader, the errors, the
+neighbourhood, the rendering and
 the application, including each automaton and both edge modes.
 

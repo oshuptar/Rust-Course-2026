@@ -56,14 +56,17 @@ mod tests {
     use std::path::PathBuf;
 
     fn args(extra: &[&str]) -> Args {
-        let mut line = vec!["project1", "--rule", "life", "--edge-mode", "dead"];
+        let mut line = vec!["cellular-automata", "--rule", "life", "--edge-mode", "dead"];
         line.extend_from_slice(extra);
         Args::try_parse_from(line).unwrap()
     }
 
     /// Writes a pattern file with a name that is unique to this test and process.
     fn pattern_file(name: &str, text: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!("project1_{}_{name}.txt", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "cellular_automata_{}_{name}.txt",
+            std::process::id()
+        ));
         std::fs::write(&path, text).unwrap();
         path
     }
@@ -123,7 +126,7 @@ mod tests {
     fn run_executes_every_rule_for_the_given_number_of_steps() {
         for rule in ["life", "brains-brain", "langtons-ant"] {
             let args = Args::try_parse_from([
-                "project1",
+                "cellular-automata",
                 "--rule",
                 rule,
                 "--edge-mode",
@@ -142,7 +145,8 @@ mod tests {
 
     #[test]
     fn an_unknown_rule_is_rejected_by_the_argument_parser() {
-        let result = Args::try_parse_from(["project1", "--rule", "nope", "--edge-mode", "dead"]);
+        let result =
+            Args::try_parse_from(["cellular-automata", "--rule", "nope", "--edge-mode", "dead"]);
         assert!(result.is_err());
     }
 }
